@@ -80,7 +80,8 @@ public class App {
             if (Quiet && !q) quietEnded = now;
             Quiet = q;
         }
-        return Quiet || (now - quietEnded).TotalSeconds < QuietGrace && now >= quietEnded;
+        if (now < quietEnded) quietEnded = now;   // the clock went back: the grace starts again, never ends early
+        return Quiet || (now - quietEnded).TotalSeconds < QuietGrace;
     }
 
     void Finish() {
