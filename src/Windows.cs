@@ -84,18 +84,7 @@ public static class Pictures {
         }
     }
     // The tray icon: a small monitor, upside down.
-    public static Icon TrayIcon() {
-        using (Bitmap b = new Bitmap(16, 16)) {
-            using (Graphics g = Graphics.FromImage(b)) {
-                g.Clear(Color.Transparent);
-                g.FillRectangle(Brushes.DimGray, 6, 0, 4, 2); g.FillRectangle(Brushes.DimGray, 7, 2, 2, 2);   // stand, on top
-                g.FillRectangle(Brushes.Black, 0, 4, 16, 11); g.FillRectangle(Brushes.SteelBlue, 2, 6, 12, 7);
-                g.FillRectangle(Brushes.White, 3, 10, 4, 2);
-            }
-            IntPtr h = b.GetHicon();
-            try { using (Icon i = Icon.FromHandle(h)) return (Icon)i.Clone(); } finally { DestroyIcon(h); }
-        }
-    }
+    public static Icon TrayIcon() { return OfficeIcon.Tray(false, null); }
     // An arrow pointer turned upside down, tip at (0,0) of the returned offset.
     public static void Pointer(Graphics g, Point tip, float scale) {
         PointF[] a = { new PointF(0, 0), new PointF(0, 17), new PointF(4, 13), new PointF(7, 20), new PointF(10, 19), new PointF(7, 12), new PointF(12, 12) };
