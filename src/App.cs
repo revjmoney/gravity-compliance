@@ -18,7 +18,7 @@ public class App {
     public Settings Set; public Schedule Sched; public Incident Cur; public bool Ended, Holder, EscHeld;
     public readonly List<NoticeWin> Notices = new List<NoticeWin>();
     public readonly Queue<Kind> Demo = new Queue<Kind>();
-    public bool DemoMode; DateTime demoNext, lastRetry; Host host; ContextMenuStrip menu; bool ending;
+    public bool DemoMode, Quiet; DateTime demoNext, lastRetry, quietChecked, quietEnded; Host host; ContextMenuStrip menu; bool ending;
 
     public App(IShell s, Func<DateTime> now, Random r) { Shell = s; Now = now; Rnd = r; }
     public IntPtr HostHandle { get { return host.Handle; } }
@@ -42,7 +42,9 @@ public class App {
         if (Cur != null) { Cur.Step(now); if (Cur != null && Cur.Done) Finish(); return; }
         if (Demo.Count > 0) { if (now >= demoNext) Run(Demo.Dequeue()); return; }
         DemoMode = false;
-        Event ev = Sched.Due(now, Shell.IdleSeconds < 60, Shell.FullScreen(), Cur != null);
+        // While the Department of Quiet Hours says so, and for 2 minutes after, no time counts: incidents are pushed back, not saved up.
+        bool hush = Hushed(now);
+        Event ev = Sched.Due(now, Shell.IdleSeconds < 60 && !hush, Shell.FullScreen(), Cur != null);
         if (ev == Event.Glitch) Run(Glitches[Rnd.Next(Glitches.Length)]);
         else if (ev == Event.Downgrade) Run(Rnd.Next(2) == 0 ? Kind.EightBit : Kind.SixteenBit);
         else if (ev == Event.Flip) Run(Kind.Flip);
@@ -68,6 +70,17 @@ public class App {
             Play(Sounds.Chirp(Rnd.Next()));
         }
         try { Cur = new LiveIncident(this, k, now, secs); RaiseNotices(); } catch (Exception) { End(); }
+    }
+
+    public const double QuietGrace = 120;
+    public bool Hushed(DateTime now) {
+        if ((now - quietChecked).TotalSeconds >= 1 || now < quietChecked) {
+            quietChecked = now; bool q = false;
+            try { q = Shell.OfficeQuiet(); } catch (Exception) { }
+            if (Quiet && !q) quietEnded = now;
+            Quiet = q;
+        }
+        return Quiet || (now - quietEnded).TotalSeconds < QuietGrace && now >= quietEnded;
     }
 
     void Finish() {

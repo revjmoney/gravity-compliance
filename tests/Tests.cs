@@ -11,6 +11,8 @@ class FakeShell : IShell {
     public List<Monitor> Mons = new List<Monitor> { new Monitor(new Rectangle(0, 0, 1920, 1080), 1.25f), new Monitor(new Rectangle(-1360, 0, 1360, 768), 1f) };
     public List<Rectangle> Wins = new List<Rectangle>();
     public bool Live = true, QuitFree = true, OfficeHeld, Disposed, ExcludeOk = true, Full = false;
+    public bool Quiet; public int QuietChecks;
+    public bool OfficeQuiet() { QuietChecks++; return Quiet; }
     public int Idle, QuitHeld, EscHeld, Broadcasts, Plays, Captures, Held; public string Dir; public ContextMenuStrip Menu;
     public Point Cur = new Point(500, 400);
     public List<Monitor> Monitors() { return new List<Monitor>(Mons); }
@@ -274,6 +276,25 @@ static class Tests {
         File.WriteAllText(Path.Combine(root, "bad", "settings.txt"), "severity=99\nincident=-4\nprobation=x\nmute=1\n");
         bad = Settings.Load(Path.Combine(root, "bad")); Ok(bad.Severity == Severity.Standard && bad.Incident == 0 && bad.Probation == 0 && bad.Mute, "bad settings are ignored");
     }
+    // The Department of Quiet Hours: nothing unprompted while quiet, nothing saved up for after.
+    static void QuietTests() {
+        Rig r = new Rig().Go(); r.A.Set.Severity = Severity.Hostile; r.A.Sched.Change(Severity.Hostile); r.S.Idle = 0;
+        r.S.Quiet = true; int before = r.A.Set.Incident, checks = r.S.QuietChecks;
+        r.Run(3 * 3600, 1);
+        Ok(r.A.Set.Incident == before && r.A.Cur == null, "quiet: three hostile hours without an incident");
+        Ok(r.S.QuietChecks - checks <= 3 * 3600 + 5, "asks at most once a second (" + (r.S.QuietChecks - checks) + ")");
+        Find(r.S.Menu, "Snow").PerformClick(); Ok(r.A.Cur != null, "quiet: an incident you ask for still happens"); r.Key(96); r.Calm("asked during quiet");
+        before = r.A.Set.Incident;
+        r.S.Quiet = false; r.Run(App.QuietGrace - 2, 1);
+        Ok(r.A.Set.Incident == before, "nothing in the first 2 minutes after quiet");
+        int burst = 0; for (int i = 0; i < 300; i++) { r.Run(1, 1); if (r.A.Set.Incident > before + burst) burst++; if (r.A.Cur != null) { r.Key(96); r.Calm("after quiet"); } }
+        Ok(burst <= 1, "no backlog after quiet (" + burst + " in 5 minutes)");
+        for (int i = 0; i < 90 * 60 && r.A.Set.Incident == before + burst; i++) { r.Run(1, 1); }
+        Ok(r.A.Set.Incident > before + burst, "incidents resume after quiet");
+        if (r.A.Cur != null) { r.Key(96); r.Calm("resume"); }
+        r.Key(95); r.Gone("quiet");
+    }
+
     static ToolStripMenuItem Find(ContextMenuStrip m, string text) {
         foreach (ToolStripItem i in m.Items) {
             ToolStripMenuItem t = i as ToolStripMenuItem; if (t == null) continue;
@@ -289,7 +310,7 @@ static class Tests {
         try { SetProcessDpiAwarenessContext((IntPtr)(-4)); } catch (Exception) { }   // same as the real program
         root = Path.Combine(Path.GetTempPath(), "gravity_test_" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
         try {
-            Action[] all = { EffectsTests, ScheduleTests, QuitTests, LiveTests, FormTests, FlipTests, AppTests };
+            Action[] all = { EffectsTests, ScheduleTests, QuitTests, LiveTests, FormTests, FlipTests, AppTests, QuietTests };
             foreach (Action a in all) {
                 try { a(); } catch (Exception e) { fails++; Console.WriteLine("CRASH in " + a.Method.Name + ": " + e); }
                 foreach (Form f in new List<Form>(Application.OpenForms.Cast())) { f.Close(); f.Dispose(); }

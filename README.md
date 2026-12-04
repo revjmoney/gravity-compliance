@@ -45,6 +45,7 @@ Then run `GravityCompliance.exe`. It waits in the tray. Nothing happens for the 
 - **Esc is borrowed** while an effect is on screen, so Esc reaches this program instead of the one you are using. It is given back when the effect ends. There is no keyboard or mouse hook.
 - **Clicks:** glitches and budget measures let every click and key through to your programs. Only the flip blocks the mouse, for up to five minutes, after which gravity is restored automatically.
 - **Timing:** nothing happens while a full-screen game or video is in front, while you are away from the PC, or in the first ten minutes.
+- **Quiet hours:** honors the [Department of Quiet Hours](https://github.com/revjmoney/office-of-useless-software/blob/main/docs/quiet-protocol.md) (Office No. 7). While it says Gravity is quiet, and for two minutes after, no incident starts on its own; they are pushed back, not saved up. Incidents you pick from the tray still happen. Without Quiet Hours nothing changes.
 - **No network, no telemetry, no autostart, no installer, no admin rights.**
 - **Saved data:** `%LOCALAPPDATA%\GravityCompliance\settings.txt` holds the severity, mute, the incident number and your probation count. Nothing else is written.
 - **Removal:** run `GravityCompliance.exe /forget` to delete that folder, then delete the program.
